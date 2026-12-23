@@ -478,6 +478,21 @@
   }
   #wl-alert-btn:active{background:rgba(0,0,0,.06)}
 
+  /* countdown timer + escalating glitches (winlock) */
+  #wl-timer{ position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:9650;
+    font-family:"Courier New",Courier,monospace; font-weight:bold; font-size:22px;
+    color:#ff3b30; text-shadow:0 0 8px rgba(255,0,0,.8); letter-spacing:2px;
+    pointer-events:none; display:none; }
+  #wl-timer.urgent{ animation:timerflash .35s steps(2) infinite; }
+  @keyframes timerflash{ 0%{opacity:1} 50%{opacity:.2} 100%{opacity:1} }
+  #glitch-overlay{ position:fixed; inset:0; z-index:9998; pointer-events:none; display:none; }
+  #glitch-overlay.on{ display:block; }
+  #glitch-overlay .bar{ position:absolute; left:-5%; width:110%; mix-blend-mode:screen;
+    animation:gbar .15s steps(2) infinite; }
+  @keyframes gbar{ 0%{transform:translateX(-3%)} 50%{transform:translateX(3%)} 100%{transform:translateX(-3%)} }
+  #wl-win.glitch-box{ filter:hue-rotate(90deg) contrast(1.4); }
+  #wl-input.glitch-in{ animation:glitchshift .07s steps(2) infinite; border-color:#ff3b30 !important; }
+
   /* FAKE scam screen (scrT) */
   #scrT{ background:#0000cc; color:#fff; font-family:"Courier New",Courier,monospace; }
   #t-wrap{ width:100%; height:100%; display:flex; flex-direction:column;
@@ -641,6 +656,8 @@
       <div id="wl-hint">// система ждёт... (подсказка где-то рядом 😉)</div>
     </div>
   </div>
+  <div id="wl-timer">01:00</div>
+  <div id="glitch-overlay"></div>
 </section>
 
 <!-- ЭКРАН 1 -->
@@ -1064,6 +1081,7 @@
     document.getElementById("bootlog").textContent = "";
     flash(); alarm();
     showScreen("scrw");
+    wlStartTimer();
     if(!("ontouchstart" in window)){
       try{ document.getElementById("wl-input").focus(); }catch(e){}
     }
@@ -1116,6 +1134,83 @@
       catch(e){ try{ wlInput.scrollIntoView(false); }catch(e2){} }
     }, 300);
   });
+
+  /* ===== countdown 1:00 with escalating glitches/sounds ===== */
+  var wlTimerState = null;
+  function wlStartTimer(){
+    if(wlTimerState) return;
+    var el = document.getElementById("wl-timer");
+    var overlay = document.getElementById("glitch-overlay");
+    var win = document.getElementById("wl-win");
+    var input = document.getElementById("wl-input");
+    el.style.display = "block"; el.classList.remove("urgent");
+    var left = 60;
+    var bars = [];
+    for(var i=0;i<8;i++){
+      var b = document.createElement("div");
+      b.className = "bar";
+      overlay.appendChild(b); bars.push(b);
+    }
+    function renderBars(n){
+      for(var i=0;i<bars.length;i++){
+        if(i < n){
+          var h = 2 + Math.random()* (2 + n*1.5);
+          bars[i].style.height = h + "px";
+          bars[i].style.top = (Math.random()*100) + "%";
+          bars[i].style.background = (Math.random()<0.5)
+            ? "rgba(255,0,60,"+(0.08+n*0.03)+")"
+            : "rgba(0,255,200,"+(0.06+n*0.02)+")";
+          bars[i].style.display = "block";
+        } else bars[i].style.display = "none";
+      }
+    }
+    function tick(){
+      var m = Math.floor(left/60), s = left%60;
+      el.textContent = (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+      var prog = 1 - left/60; /* 0 -> 1 */
+      /* more glitches as time passes */
+      var lvl = Math.floor(prog*6); /* 0..5 */
+      renderBars(lvl);
+      if(lvl >= 2){ win.classList.add("glitch-box"); input.classList.add("glitch-in"); }
+      if(lvl >= 4){ overlay.classList.add("on"); }
+      if(left <= 10) el.classList.add("urgent");
+      /* sounds: every second a blip, more frequent & weird as time runs out */
+      if(left % 2 === 0){
+        beep(300 + Math.random()*1200*prog + 200, 0.03+prog*0.05, "square", 0.03+prog*0.04);
+      }
+      if(left % 10 === 0 && left > 0){ noiseBurst(0.1+prog*0.2, 0.05+prog*0.06); }
+      if(left % 7 === 0){ glitchStutter(2+lvl); }
+      if(left <= 5 && left > 0){ errBuzz(); shake(); }
+      left--;
+      if(left < 0){ wlTimerEnd(); return; }
+      wlTimerState = setTimeout(tick, 1000);
+    }
+    wlTimerState = setTimeout(tick, 1000);
+  }
+  function wlTimerEnd(){
+    clearTimeout(wlTimerState); wlTimerState = null;
+    var el = document.getElementById("wl-timer");
+    var overlay = document.getElementById("glitch-overlay");
+    var win = document.getElementById("wl-win");
+    var input = document.getElementById("wl-input");
+    if(el){ el.style.display = "none"; el.classList.remove("urgent"); }
+    if(overlay){ overlay.classList.remove("on"); overlay.innerHTML = ""; }
+    if(win) win.classList.remove("glitch-box");
+    if(input) input.classList.remove("glitch-in");
+    boomImpact(); glitchStutter(12); errBuzz(); alarm(); shake();
+    noiseBurst(0.5, 0.12);
+  }
+  function wlStopTimer(){
+    clearTimeout(wlTimerState); wlTimerState = null;
+    var el = document.getElementById("wl-timer");
+    var overlay = document.getElementById("glitch-overlay");
+    var win = document.getElementById("wl-win");
+    var input = document.getElementById("wl-input");
+    if(el){ el.style.display = "none"; }
+    if(overlay){ overlay.classList.remove("on"); overlay.innerHTML = ""; }
+    if(win) win.classList.remove("glitch-box");
+    if(input) input.classList.remove("glitch-in");
+  }
 
   function wlWrongCode(){
     errBuzz(); shake();
@@ -1236,6 +1331,7 @@
 
   function wlCorrectCode(){
     ensureAudio(); chime();
+    wlStopTimer();
     wlError.style.display = "none";
     wlOk.style.display = "block";
     var p = 0;
