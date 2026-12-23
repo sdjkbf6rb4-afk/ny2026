@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>СИСТЕМА ЗАХВАЧЕНА 🎄</title>
+<style>
+  :root{
+    --grn:#00ff41;
+    --pnk:#ff2d95;
+    --pur:#a259ff;
+    --bg:#050508;
+    --winblue:#0000CC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  /* iOS Safari: корректная высота при динамической панели/клавиатуре (невидимая фиксация) */
+  @supports (-webkit-touch-callout:none){
+    body{height:-webkit-fill-available;}
+  }
+  body{
+    background:var(--bg);
+    color:var(--grn);
+    font-family:"Courier New",Courier,monospace;
+    overflow:hidden;
+  }
+  /* ---------- CRT scanlines ---------- */
+  #crt{
+    pointer-events:none;
+    position:fixed;inset:0;z-index:9000;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,.18) 3px, rgba(0,0,0,0) 4px);
+    mix-blend-mode:multiply;
+  }
+  #vignette{
+    pointer-events:none;position:fixed;inset:0;z-index:8999;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+  }
+  #flash{
+    pointer-events:none;position:fixed;inset:0;z-index:9500;background:#fff;opacity:0;transition:opacity .35s;
+  }
+  #flash.on{opacity:.9;transition:opacity 0s;}
+  .shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both;}
+  @keyframes shake{
+    10%,90%{transform:translate(-6px,2px);}
+    20%,80%{transform:translate(8px,-3px);}
+    30%,50%,70%{transform:translate(-10px,4px);}
+    40%,60%{transform:translate(10px,-4px);}
+  }
+
+  /* ---------- screens ---------- */
+  .screen{
+    position:fixed;top:0;left:0;width:100%;
+    height:100vh; height:100dvh;
+    display:none;
+    padding:20px;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    animation:screenIn .5s ease both;
+  }
+  .screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  @keyframes screenIn{
+    0%{opacity:0;transform:scale(1.02) translateY(8px);filter:brightness(3);}
+    100%{opacity:1;transform:none;filter:none;}
+  }
+
+  /* ---------- BOOT screen 0 ---------- */
+  #scr0{background:#000;z-index:500;}
+  #boot-cursor{
+    display:inline-block;width:14px;height:22px;background:#fff;
+    animation:blink .7s step-end infinite;
+  }
+
+  /* ---------- glitch text ---------- */
+  .glitch{position:relative;display:inline-block;}
+  .glitch::before,.glitch::after{
+    content:attr(data-txt);
+    position:absolute;left:0;top:0;width:100%;
+    overflow:hidden;
+  }
+  .glitch::before{
+    color:var(--pnk);z-index:-1;
+    animation:gl1 2.2s infinite linear alternate-reverse;
+  }
+  .glitch::after{
+    color:#00e5ff;z-index:-2;
+    animation:gl2 1.7s infinite linear alternate-reverse;
+  }
+  @keyframes gl1{
+    0%{clip-path:inset(15% 0 78% 0);transform:translate(-3px,-2px);}
+    20%{clip-path:inset(62% 0 8% 0);transform:translate(3px,2px);}
+    40%{clip-path:inset(30% 0 55% 0);transform:translate(-2px,1px);}
+    60%{clip-path:inset(80% 0 5% 0);transform:translate(2px,-1px);}
+    80%{clip-path:inset(45% 0 40% 0);transform:translate(-3px,2px);}
+    100%{clip-path:inset(5% 0 90% 0);transform:translate(3px,0);}
+  }
+  @keyframes gl2{
+    0%{clip-path:inset(70% 0 10% 0);transform:translate(3px,1px);}
+    25%{clip-path:inset(10% 0 85% 0);transform:translate(-3px,-2px);}
+    50%{clip-path:inset(50% 0 30% 0);transform:translate(2px,2px);}
+    75%{clip-path:inset(85% 0 2% 0);transform:translate(-2px,-1px);}
+    100%{clip-path:inset(25% 0 60% 0);transform:translate(1px,1px);}
+  }
+
+  /* ---------- generic ---------- */
+  button{
+    font-family:inherit;cursor:pointer;
+    background:transparent;color:var(--grn);
+    border:2px solid var(--grn);
+    padding:12px 26px;font-size:16px;font-weight:bold;
+    text-transform:uppercase;letter-spacing:2px;
+    transition:all .15s;
+    box-shadow:0 0 12px rgba(0,255,65,.35), inset 0 0 8px rgba(0,255,65,.1);
+  }
+  button:hover{background:var(--grn);color:#000;box-shadow:0 0 25px rgba(0,255,65,.8);}
+  button:active{transform:scale(.96);}
+  .btn-pnk{
+    color:var(--pnk);border-color:var(--pnk);
+    box-shadow:0 0 12px rgba(255,45,149,.35), inset 0 0 8px rgba(255,45,149,.1);
+  }
+  .btn-pnk:hover{background:var(--pnk);color:#000;box-shadow:0 0 25px rgba(255,45,149,.8);}
+
+  
+  /* ---------- TT-EXACT: eye + bootlog ---------- */
+  #scr1{background:#000 !important;}
+  #bootlog{
+    position:fixed;top:0;left:0;
+    font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;
+    font-weight:bold;font-size:15px;line-height:1.55;
+    color:#fff;text-shadow:none;
+    white-space:pre-wrap;padding:6px 8px;
+    max-width:100%;box-sizing:border-box;
+    pointer-events:none;z-index:20;
+    transition:opacity .3s;
+  }
+  #bootlog.red{color:#ff2222;}
+  #eye-stage{display:none;gap:8px !important;}
+  #eye-art{
+    font-family:"Courier New",Courier,monospace;
+    font-size:clamp(8px,2.6vw,13px);
+    line-height:1.05;
+    letter-spacing:1px;
+    color:#f5f5f5;
+    margin:0;
+    text-align:center;
+    display:block;
+    white-space:pre;
+  }
+  #watched-title{
+    font-family:Arial,"Helvetica Neue",Helvetica,sans-serif !important;
+    font-weight:bold !important;
+    font-size:clamp(28px,8vw,54px) !important;
+    letter-spacing:2px !important;
+    color:#f2f2f2 !important;
+    text-shadow:none !important;
+    margin-top:2px;
+  }
+  #btn-s1{display:none !important;}
+  /* bootlog hidden when eye shown -> we position it top-left like in video */
+
+/* ---------- SCREEN GREETING (00) — NY festiveness ---------- */
+  #scr00{ background:linear-gradient(160deg,#0b1035 0%,#1a2470 55%,#0e4d2f 100%); color:#fff; font-family:"Courier New",Courier,monospace; overflow:hidden; position:relative; height:100dvh; }
+  #gr-snow{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+  #gr-box{ width:min(92vw,440px); display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; z-index:1; }
+  #gr-plaque{
+    background:#fff; color:#c00; padding:8px 20px; font-weight:bold;
+    font-size:clamp(18px,5.5vw,26px);
+    border:3px double #c00; border-radius:4px;
+    box-shadow:0 0 24px rgba(255,255,255,.45);
+    animation:gr-glow 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes gr-glow{ from{ box-shadow:0 0 10px rgba(255,255,255,.3);} to{ box-shadow:0 0 34px rgba(255,80,80,.8);} }
+  #gr-text{
+    background:rgba(0,0,20,.55); color:#eaffea;
+    border:2px solid rgba(255,255,255,.65); border-radius:6px;
+    padding:16px 18px; font-size:clamp(12px,3.6vw,15px);
+    line-height:1.65; white-space:pre-wrap; text-align:left; width:100%; box-sizing:border-box;
+    text-shadow:0 0 6px rgba(120,255,120,.35);
+  }
+  #btn-gr{
+    background:radial-gradient(circle at 30% 30%, #ff5a5a, #c40000);
+    color:#fff; border:3px solid #fff; border-radius:999px;
+    padding:18px 34px; font-size:clamp(16px,5vw,20px); font-weight:bold;
+    cursor:pointer; font-family:inherit; position:relative; z-index:5;
+    box-shadow:0 0 26px rgba(255,60,60,.75);
+    animation:btn-bounce 1.1s ease-in-out infinite;
+    -webkit-animation:btn-bounce 1.1s ease-in-out infinite;
+    touch-action:manipulation;
+  }
+  #btn-gr:active{ transform:scale(.93); }
+  @keyframes btn-bounce{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.07);} }
+  #btn-gr:active{ transform:scale(.95); }
+  #gr-hint{ color:#ffd76e; font-size:12px; letter-spacing:2px; animation:blink 1.4s step-end infinite; }
+
+  /* ---------- SCREEN WINLOCKER ---------- */
+  #scrw{
+    background:var(--winblue);
+    padding:14px;
+  }
+  #wl-win{
+    width:min(680px,100%);
+    background:var(--winblue);
+    border:2px solid #fff;
+    outline:2px solid #000;
+    outline-offset:2px;
+    font-family:"Courier New",Courier,monospace;
+  }
+  #wl-titlebar{
+    background:#fff;color:#000;font-weight:bold;
+    text-align:center;padding:4px 10px;font-size:16px;
+    letter-spacing:1px;
+    border-bottom:2px solid #000;
+  }
+  #wl-body{
+    color:#000;background:var(--winblue);
+    padding:16px 18px;font-size:14px;line-height:1.6;
+  }
+  #wl-body p{margin:0 0 10px;}
+  #wl-body .wl-bold{font-weight:bold;}
+  #wl-body .wl-hack{
+    font-weight:bold;background:#000;color:#ff0000;
+    padding:0 4px;display:inline-block;
+  }
+  #wl-divider{
+    border:none;border-top:2px solid #000;
+    border-bottom:1px solid #fff;
+    margin:12px 0;
+  }
+  #wl-inputrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  #wl-input{
+    flex:1;min-width:160px;
+    font-family:"Courier New",Courier,monospace;
+    font-size:16px;padding:6px 8px; /* 16px — чтобы iOS Safari не зумил при фокусе */
+    background:#fff;color:#000;
+    border:2px inset #fff;outline:none;
+  }
+  #wl-enter{
+    background:#c0c0c0;color:#000;
+    border:2px outset #fff;
+    font-family:"Courier New",Courier,monospace;
+    font-size:14px;font-weight:bold;
+    padding:8px 16px;letter-spacing:1px;cursor:pointer;
+    box-shadow:none;text-transform:none;
+  }
+  #wl-enter:hover{background:#d4d4d4;color:#000;box-shadow:none;}
+  #wl-enter:active{border-style:inset;}
+  #wl-pcinfo{
+    margin-top:12px;color:#000;font-size:13px;font-weight:bold;
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+  #wl-hint{margin-top:8px;font-size:12px;color:#000;opacity:.75;}
+  /* red error plate */
+  #wl-error{
+    display:none;
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:9600;
+    background:#ff0000;color:#fff;
+    border:3px solid #fff;outline:3px solid #000;
+    font-family:"Courier New",Courier,monospace;
+    font-weight:bold;font-size:15px;line-height:1.6;
+    padding:18px 22px;max-width:92vw;text-align:center;
+    box-shadow:0 0 40px rgba(255,0,0,.8);
+    animation:errpulse .4s step-end infinite;
+  }
+  @keyframes errpulse{50%{background:#cc0000;}}
+  /* green decrypt plate */
+  #wl-ok{
+    display:none;
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:9600;
+    background:#00c000;color:#000;
+    border:3px solid #fff;outline:3px solid #000;
+    font-family:"Courier New",Courier,monospace;
+    font-weight:bold;font-size:15px;
+    padding:18px 22px;width:min(420px,92vw);text-align:center;
+    box-shadow:0 0 40px rgba(0,255,65,.8);
+  }
+  #wl-okbar{
+    margin-top:10px;height:22px;background:#fff;border:2px inset #ddd;
+    position:relative;overflow:hidden;
+  }
+  #wl-okfill{
+    height:100%;width:0%;
+    background:repeating-linear-gradient(90deg,#006000 0 10px,#009000 10px 12px);
+    transition:width .1s linear;
+  }
+
+  /* ---------- SCREEN 1 terminal ---------- */
+  #scr1{background:#020604;}
+  #terminal{
+    width:100%;max-width:640px;min-height:220px;
+    font-size:15px;line-height:1.7;
+    text-shadow:0 0 6px rgba(0,255,65,.7);
+    white-space:pre-wrap;
+  }
+  #terminal .cursor{display:inline-block;width:9px;background:var(--grn);animation:blink .8s step-end infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  #eye-stage{
+    display:none;flex-direction:column;align-items:center;gap:18px;text-align:center;
+  }
+  #eyeball{
+    position:relative;width:140px;height:140px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff, #d8d8e8 60%, #9aa 100%);
+    box-shadow:0 0 40px rgba(255,45,149,.6),0 0 90px rgba(162,89,255,.4);
+    overflow:hidden;
+  }
+  #iris{
+    position:absolute;width:64px;height:64px;border-radius:50%;
+    left:38px;top:38px;
+    background:radial-gradient(circle at 50% 45%, #1a1a2e 0 38%, #6b1fa8 40%, #a259ff 70%, #ff2d95 100%);
+    transition:left .06s,top .06s;
+  }
+  #iris::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;left:12px;top:10px;opacity:.9;}
+  #lid-top,#lid-bot{position:absolute;left:0;width:100%;height:0;background:#0a0a12;z-index:5;transition:height .3s;}
+  #lid-top{top:0;}#lid-bot{bottom:0;}
+  .blink-lids #lid-top{height:52%;}
+  .blink-lids #lid-bot{height:52%;}
+  #watched-title{
+    font-size:clamp(34px,9vw,84px);font-weight:900;letter-spacing:4px;
+    color:var(--grn);text-shadow:0 0 20px rgba(0,255,65,.8);
+  }
+  #watched-sub{color:var(--pnk);font-size:14px;letter-spacing:3px;animation:blink 1.2s step-end infinite;}
+
+  /* ---------- SCREEN 2 antivirus ---------- */
+  #scr2{background:#0a0a12;}
+  .win{
+    width:min(560px,95vw);
+    background:#c0c0c0;color:#000;
+    border:2px outset #fff;
+    box-shadow:8px 8px 0 rgba(255,45,149,.45), 0 0 45px rgba(162,89,255,.35);
+    font-family:"Courier New",monospace;
+  }
+  .win-title{
+    display:flex;justify-content:space-between;align-items:center;
+    background:linear-gradient(90deg,#000080,#a259ff);
+    color:#fff;padding:5px 8px;font-weight:bold;font-size:14px;
+    border-bottom:2px outset #fff;
+  }
+  .win-body{padding:14px;border-top:2px solid #fff;}
+  .scan-row{margin:10px 0;font-size:14px;}
+  .scan-label{display:flex;justify-content:space-between;margin-bottom:3px;}
+  .scan-status{font-weight:bold;}
+  .pbar{
+    height:20px;border:2px inset #fff;background:#fff;position:relative;overflow:hidden;
+  }
+  .pfill{
+    height:100%;width:0%;
+    background:repeating-linear-gradient(90deg,#000080 0 12px, #1010c0 12px 14px);
+    transition:width .15s linear;
+  }
+  .pfill.danger{background:repeating-linear-gradient(90deg,#a00020 0 12px, #ff2d95 12px 14px);}
+  #av-result{
+    display:none;margin-top:14px;padding:12px;
+    border:3px double #a00020;background:#fff0f5;color:#a00020;
+    font-weight:bold;font-size:15px;text-align:center;line-height:1.5;
+    animation:alarmflash 1s step-end infinite;
+  }
+  @keyframes alarmflash{50%{background:#ffd0e4;}}
+  #av-actions{display:none;margin-top:14px;text-align:center;}
+
+  /* ---------- SCREEN 3 memes/achievements ---------- */
+  #scr3{background:radial-gradient(ellipse at 50% 20%, #1b0a2a 0%, #050508 70%);}
+  #ny-title{
+    font-size:clamp(30px,8vw,70px);font-weight:900;letter-spacing:3px;text-align:center;
+    color:var(--grn);text-shadow:0 0 25px rgba(0,255,65,.9);
+    margin-bottom:6px;
+  }
+  #ny-sub{color:var(--pur);letter-spacing:4px;font-size:13px;margin-bottom:22px;text-align:center;}
+  #ach-list{width:min(420px,92vw);display:flex;flex-direction:column;gap:10px;margin-bottom:26px;min-height:40px;}
+  .ach{
+    display:flex;align-items:center;gap:12px;
+    background:rgba(10,10,20,.85);
+    border:1px solid var(--pur);
+    border-left:4px solid var(--pnk);
+    padding:10px 14px;font-size:14px;color:#e8e8ff;
+    animation:achIn .4s ease both;
+    box-shadow:0 0 14px rgba(162,89,255,.3);
+  }
+  .ach .trophy{font-size:26px;filter:drop-shadow(0 0 6px rgba(255,215,0,.8));}
+  .ach .atxt b{color:var(--grn);display:block;font-size:12px;letter-spacing:2px;}
+  @keyframes achIn{
+    0%{opacity:0;transform:translateX(60px) skewX(-10deg);}
+    100%{opacity:1;transform:none;}
+  }
+  #gift-zone{position:relative;width:min(420px,92vw);min-height:90px;display:flex;align-items:center;justify-content:center;}
+  #btn-gift{
+    font-size:clamp(15px,4vw,20px);padding:16px 30px;
+    border-width:3px;color:var(--grn);
+    animation:pulse 1.4s ease-in-out infinite;
+    transition:all .18s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes pulse{50%{box-shadow:0 0 35px rgba(0,255,65,.9), inset 0 0 14px rgba(0,255,65,.3);}}
+  #btn-gift.flee{position:fixed;z-index:500;}
+  #flee-note{color:var(--pnk);font-size:12px;letter-spacing:2px;margin-top:12px;text-align:center;min-height:16px;}
+
+  /* ---------- SCREEN 4 certificate ---------- */
+  #scr4{background:radial-gradient(ellipse at 50% 80%, #2a0a1a 0%, #050508 70%);}
+  #cert{
+    width:min(600px,94vw);
+    background:#0d0d14;color:#ffd9ec;
+    border:3px solid var(--pnk);
+    outline:8px double var(--pur);
+    outline-offset:-16px;
+    padding:38px 26px;text-align:center;position:relative;
+    box-shadow:0 0 40px rgba(255,45,149,.4), inset 0 0 60px rgba(162,89,255,.12);
+  }
+  #cert h2{font-size:clamp(18px,4.5vw,28px);color:var(--grn);text-shadow:0 0 14px rgba(0,255,65,.8);letter-spacing:2px;margin-bottom:16px;line-height:1.4;}
+  #cert .cert-line{font-size:15px;line-height:1.9;}
+  #cert .cert-name{font-size:clamp(20px,5vw,30px);font-weight:900;color:var(--pnk);text-shadow:0 0 16px rgba(255,45,149,.8);margin:14px 0;letter-spacing:2px;}
+  #cert .stamp{
+    position:absolute;right:18px;bottom:14px;width:86px;height:86px;border-radius:50%;
+    border:3px solid var(--grn);color:var(--grn);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:26px;transform:rotate(-14deg);
+    box-shadow:0 0 16px rgba(0,255,65,.5);
+    background:rgba(0,255,65,.05);
+  }
+  #cert .stamp small{font-size:8px;letter-spacing:1px;}
+  #cert .sign{margin-top:26px;color:var(--pur);font-size:14px;font-style:italic;}
+  #cert4-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:24px;}
+  #scr4.fs-cert{justify-content:center;}
+  body.cert-fs #cert{
+    width:94vw;padding:60px 30px;
+    animation:certzoom .6s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes certzoom{0%{transform:scale(.6);opacity:0;}100%{transform:scale(1);opacity:1;}}
+
+  /* ---------- SCREEN 5 final ---------- */
+  #scr5{background:linear-gradient(180deg,#020208 0%,#0a0a1e 60%,#141430 100%);}
+  #snow{position:fixed;inset:0;z-index:1;pointer-events:none;}
+  #final-box{
+    position:relative;z-index:2;text-align:center;max-width:620px;
+    display:flex;flex-direction:column;align-items:center;gap:26px;
+  }
+  #final-text{
+    font-size:clamp(16px,4vw,24px);line-height:1.9;color:#ffe3f0;
+    text-shadow:0 0 12px rgba(255,45,149,.5);
+    white-space:pre-wrap;min-height:120px;
+    font-family:"Courier New",monospace;
+  }
+  #easter-link{
+    display:none;color:var(--pur);font-size:13px;letter-spacing:2px;cursor:pointer;
+    border-bottom:1px dashed var(--pur);opacity:.75;animation:blink 2s step-end infinite;
+  }
+  #easter-link:hover{opacity:1;color:var(--pnk);border-color:var(--pnk);}
+  #easter-msg{
+    display:none;font-size:14px;color:var(--grn);line-height:1.8;
+    border:1px dashed var(--grn);padding:14px 18px;max-width:420px;
+    animation:achIn .5s ease both;
+  }
+  #final-heart{display:none;font-size:40px;animation:heartbeat 1.3s ease-in-out infinite;}
+  @keyframes heartbeat{0%,100%{transform:scale(1);}15%{transform:scale(1.25);}30%{transform:scale(1);}45%{transform:scale(1.18);}}
+
+  @media (max-width:520px){
+    #terminal{font-size:13px;}
+    .win-body{padding:10px;}
+    #cert{padding:28px 14px;}
+    #cert .stamp{width:66px;height:66px;font-size:20px;}
+    #wl-body{padding:12px 10px;font-size:13px;}
+    #wl-titlebar{font-size:14px;}
+  }
+
+  /* iOS alert popup (wrong code) */
+  #wl-alert{
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(78vw,300px); z-index:9999;
+    background:rgba(242,242,247,.96); border-radius:14px; overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,0,0,.5); text-align:center;
+    font-family:-apple-system,"SF Pro Text",Helvetica,Arial,sans-serif;
+    animation:iospop .18s ease-out;
+  }
+  @keyframes iospop{from{transform:translate(-50%,-50%) scale(.85);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  #wl-alert-title{font-weight:600;font-size:17px;padding:16px 14px 4px;color:#1c1c1e}
+  #wl-alert-msg{font-size:13px;color:#3a3a3c;padding:0 16px 14px;line-height:1.35}
+  #wl-alert-btn{
+    display:block;width:100%;border:none;border-top:1px solid #d1d1d6;
+    background:transparent;color:#ff3b30;font-weight:600;font-size:17px;
+    padding:12px 0;cursor:pointer;font-family:inherit;
+  }
+  #wl-alert-btn:active{background:rgba(0,0,0,.06)}
+
+  /* FAKE scam screen (scrT) */
+  #scrT{ background:#0000cc; color:#fff; font-family:"Courier New",Courier,monospace; }
+  #t-wrap{ width:100%; height:100%; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:18px; box-sizing:border-box; text-align:center; }
+  #t-ok{ border:3px solid #00ff00; color:#00ff00; background:rgba(0,40,0,.6);
+    padding:10px 16px; font-weight:bold; font-size:15px; margin-bottom:16px; }
+  #t-log{ color:#9ff; font-size:11px; text-align:left; width:min(92vw,420px);
+    height:34vh; overflow:hidden; margin:0 0 14px; white-space:pre-wrap; line-height:1.45; }
+  #t-fraud{ display:none; border:3px solid #ff0000; color:#ff4444; background:rgba(60,0,0,.85);
+    padding:14px 12px; font-weight:bold; font-size:14px; line-height:1.5;
+    animation:fraudflash .35s steps(2) infinite; }
+  #t-fraud-sub{ font-size:12px; color:#ff8888; font-weight:normal; }
+  @keyframes fraudflash{ 0%{background:rgba(60,0,0,.85)} 50%{background:rgba(120,0,0,.95)} 100%{background:rgba(60,0,0,.85)} }
+  #t-cam-wrap{ display:none; position:relative; width:min(80vw,340px); margin-top:10px; border:3px solid #ff0000; }
+  #t-cam-wrap.on{ display:block; }
+  #t-cam{ width:100%; transform:scaleX(-1); display:block; filter:contrast(1.2) saturate(.6); }
+  #t-cam-label{ position:absolute; left:6px; top:6px; color:#ff3333; font-size:12px;
+    font-weight:bold; letter-spacing:1px; animation:blink 1s steps(2) infinite; text-shadow:0 0 8px #ff0000; }
+  #t-wipe{ display:none; position:fixed; inset:0; z-index:10000; background:#000;
+    align-items:center; justify-content:center; flex-direction:column;
+    font-family:"Courier New",Courier,monospace; }
+  #t-wipe .wipe-big{ color:#ff0000; font-weight:bold; text-align:center;
+    font-size:clamp(22px,8vw,54px); letter-spacing:2px;
+    animation:wipepulse .5s steps(2) infinite; text-shadow:0 0 18px #ff0000; }
+  #t-wipe .wipe-pct{ color:#ff4444; margin-top:18px; font-size:clamp(16px,5vw,28px); letter-spacing:3px; }
+  @keyframes wipepulse{ 0%{opacity:1;transform:scale(1)} 50%{opacity:.55;transform:scale(1.04)} 100%{opacity:1;transform:scale(1)} }
+  @keyframes glitchshift{ 0%{transform:translate(0,0) skewX(0deg);filter:none} 25%{transform:translate(-6px,3px) skewX(3deg);filter:hue-rotate(90deg)} 75%{transform:translate(6px,-3px) skewX(-3deg);filter:invert(1)} 100%{transform:translate(0,0) skewX(0deg);filter:none} }
+</style>
+  <script type="application/ld+json">
+{
+  "@context": "urn:goose.ai:schema",
+  "@type": "GooseApp",
+  "name": "ny-glitch-meme-greeting",
+  "description": "Шуточное НГ-поздравление: винлокер-шифровщик, глитч-терминал с следящим глазом, антивирус, мемы-ачивки, сертификат и финал со снегом. Проверено на мобильном (iPhone Safari).",
+  "width": 900,
+  "height": 680,
+  "resizable": true,
+  "mcpServers": [
+    "apps"
+  ]
+}
+  </script>
+  <script type="application/x-goose-prd">
+# PRD — Мемное шуточное НГ-поздравление (тикток-мемы / глитчи / winlock)
+
+## Статус
+✅ Финальная проверка мобильной работы (iPhone Safari) выполнена. Визуал не менялся.
+
+## Общая концепция
+Шуточное поздравительное приложение-сценарий с Новым Годом для девушки. Язык интерфейса — русский. Всё в одном HTML-файле, без внешних зависимостей (звуки через Web Audio API, активируются после первого пользовательского касания/клика).
+
+## Цепочка экранов (порядок сценария)
+
+### ЭКРАН 0 — ЗАГРУЗКА (boot)
+- Чёрный экран ~1.6 сек с белым мигающим курсором, затем переход к винлокеру.
+
+### ЭКРАН ВИНЛОКЕРА (первый основной экран)
+- Полноэкранный ярко-синий фон (#0000CC), стиль ransomware: тонкая чёрно-белая рамка, моноширинный текст.
+- Белая плашка-заголовок: "Ваши файлы зашифрованы!"
+- Шуточный орал в канцелярском стиле: "масштабная хакерская атака", "обнимания зашифрованы Снегуровирусом-2026", "рекурсивная нагрузка на процессор".
+- Плейсхолдер "@TELEGRAM-handle-заглушка" (заменить позже).
+- Поле ввода кода (input type=text, 16px — без автозума iOS; autocapitalize/autocorrect/spellcheck off; enterkeyhint=go) + кнопка "Enter [Ввод]" (работает по Enter на клавиатуре и по тапу — touchstart+preventDefault, без 300ms задержки).
+- При фокусе поля на мобильном — scrollIntoView (поле не уезжает под системную клавиатуру).
+- "Current PC: DESKTOP-XXXXXXXX" — рандомный hex-суффикс при загрузке.
+- НЕВЕРНЫЙ код: красная плашка + тряска + низкий бип, ~2.6 сек.
+- ВЕРНЫЙ код: "love" (VALID_CODE, регистронезависимо) → зелёная плашка с прогресс-баром 0→100% (~2–3 сек) → терминал "ВАС ЗАМЕТИЛИ".
+
+### ЭКРАН 1 — "ФАЗА ЗАХВАТА"
+- Постепенно печатается текст со старт-бипами (только после разблокировки винлокера).
+- Резкое появление: CSS-глаз 👁 (зрачок следит за курсором и пальцем touchmove, случайные моргания), глитч-заголовок "ВАС ЗАМЕТИЛИ", вспышка + тряска + гул.
+- Кнопка "продолжить".
+
+### ЭКРАН 2 — "АНТИВИРУС"
+- Ретро Win9x-окно с прогресс-сканированием: "Проверка мимики... ОК", "Уровень прелести... ПЕРЕГРУЗКА", "Поиск дедов Морозов... обнаружено 1 (главный)", "Проверка обнимашек... КРИТИЧЕСКАЯ НЕДОСТАТОЧНОСТЬ".
+- Мигающая плашка "УГРОЗА НЕЙРОСТИ: ОЧЕНЬ ВЫСОКАЯ" + кнопка "спасать".
+
+### ЭКРАН 3 — "ПОЗДРАВЛЕНИЕ-МЕМ"
+- Глитч-заголовок "С НОВЫМ ГОДОМ!".
+- Ачивки Steam-стиля по одной со звуком "дзынь": 🏆 Уровень 2025 пройден, +365 дней обниманий, Легенда нового года, Мемный лор пополнен.
+- Кнопка "ПОЛУЧИТЬ ПОДАРОК 🎁": первые 2 клика убегает (position:fixed, случайная позиция), с 3го — переход. На resize возвращается в центр.
+
+### ЭКРАН 4 — "ФЕЕЙК СЕРТИФИКАТ"
+- Грамота "ОФИЦИАЛЬНО ЛУЧШЕЙ ДЕВУШКЕ 2026 ГОДА", рамка, печать 🥇, подпись "твой люксюха".
+- Кнопки: "на весь экран" (крупный режим + "дальше..."), "скачать сертификат" (.txt через Blob, с fallback-alert).
+
+### ЭКРАН 5 — ФИНАЛ
+- Тёмный экран, canvas-снег (адаптивное кол-во частиц).
+- Медленно печатается тёплый текст, пульсирующее сердце.
+- Пасхалка-ссылка "нажми если ты тут" → смешное послание.
+
+## Визуал
+- Неоновая палитра: #00ff41, #ff2d95, #a259ff + windows blue #0000CC для винлокера.
+- Глитч-эффекты (clip-path), CRT-сканлайны, виньетка, тряска.
+- Monospace везде, системные шрифты.
+
+## Технические требования
+- Один HTML-файл, всё инлайн, без внешних библиотек.
+- Звуки через Web Audio API; AudioContext создаётся и resume'ится строго внутри пользовательского жеста (pointerdown + touchstart) — требование iOS.
+- Экраны на position:fixed;inset:0 (без 100vh — avoids iOS dynamic toolbar bugs); height-fallback через @supports (-webkit-touch-callout:none) для Safari.
+- Адаптивность под мобильные: input 16px (без зума), тап-обработчики, пассивные touch-лисенеры.
+- Плавные переходы между экранами (screenIn-анимация с рестартом через offsetWidth).
+  </script>
+</head>
+<body>
+
+<div id="flash"></div>
+<div id="crt"></div>
+<div id="vignette"></div>
+<div id="wl-error">ЗАМЕЧЕНА И ОСТАНОВЛЕНА ПОПЫТКА<br>ОБМАНУТЬ СИСТЕМУ! 💀<br><br>Пытаетесь ввести неверный код?<br>Рекурсивная нагрузка на процессор<br>уже формируется... ⚠️</div>
+<div id="wl-ok">КОД ПРИНЯТ. ДЕШИФРОВАНИЕ...<br>Пожалуйста, не закрывайте обнимашки.<span id="wl-okpct"> 0%</span><div id="wl-okbar"><div id="wl-okfill"></div></div></div>
+
+<!-- ЭКРАН 0 — ЗАГРУЗКА -->
+
+<section id="scr00" class="screen active">
+  <canvas id="gr-snow"></canvas>
+  <div id="gr-box">
+    <div id="gr-plaque">⚠️ ВНИМАНИЕ ⚠️</div>
+    <div id="gr-text">ВАШ IP АДРЕС ЗАБЛОКИРОВАН
+
+Обнаружена контрабанда новогоднего
+настроения (превышение нормы на 300%).
+
+Устройство скомпрометировано организацией
+«Снегуровирус-2026». Файлы зашифрованы.
+
+Для разблокировки введите код.</div>
+    <button id="btn-gr">🎁 Получить подарок</button>
+    <div id="gr-hint">♪ играет Jingle Bells ♪</div>
+  </div>
+</section>
+<section id="scr0" class="screen">
+  <span id="boot-cursor"></span>
+</section>
+
+<!-- ЭКРАН ВИНЛОКЕРА -->
+<section id="scrw" class="screen">
+  <div id="wl-win">
+    <div id="wl-titlebar">⚠ Ваши файлы зашифрованы! ⚠</div>
+    <div id="wl-body">
+      <p class="wl-bold">⚠ ВНИМАНИЕ!!! ВАШ IP АДРЕС ЗАБЛОКИРОВАН ⚠</p>
+      <p>ВСЕ файлы на вашем iPhone 11 ЗАШИФРОВАНЫ алгоритмом «Снегуровирус-2026» и перемещены в скрытый сектор новогоднего настроения.</p>
+      <p>За попытку несанкционированного доступа с вашего устройства списаны все накопленные мимика-монеты. Баланс: 0.</p>
+      <p>При вводе неправильного кода iPhone перейдёт в режим <span class="wl-hack">«грустная собачка»</span> без возможности восстановления.</p>
+      <p class="wl-bold">Чтобы получить код разблокировки, напиши Деду Морозу: <span class="wl-hack">@TELEGRAM-handle</span> 🎄</p>
+      <hr id="wl-divider">
+      <p class="wl-bold">Введите код разблокировки:</p>
+      <div id="wl-inputrow">
+        <input type="text" id="wl-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="________________">
+        <button id="wl-enter">Готово ✓</button>
+      </div>
+      <div id="wl-pcinfo">
+        <span id="wl-pcname">Current device: iPhone 11 (iOS 17)</span>
+        <span>🔒 ENCRYPTED: 100%</span>
+      </div>
+      <div id="wl-alert" style="display:none">
+        <div id="wl-alert-title">⚠️ Неправильный код</div>
+        <div id="wl-alert-msg">Ошибка! Введённый код не совпадает с ключом разблокировки. Apple не при чём.</div>
+        <button id="wl-alert-btn">OK</button>
+      </div>
+      <div id="wl-hint">// система ждёт... (подсказка где-то рядом 😉)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ЭКРАН 1 -->
+
+<section id="scr1" class="screen">
+  <div id="bootlog"></div>
+  <div id="eye-stage">
+    <pre id="eye-art"><span class="eye-open">
+                  .-'''''''''-.                
+            .-''::.:.:.:.:.:.:''-.             
+          .-'   .-'''-.....-'''-.   '-.        
+        .'    .'   .------.   '.    '.         
+      '     /    / .------. \    \     '       
+     |     |    | ( oOOOo ) |    |     |       
+      '.    \    \ '.----.' /    /    .'       
+        '-.  '-.  '-......-'  .-'  .-'         
+          '-...'''''''''''''''...-'            
+</span><span class="eye-blink" style="display:none">
+                .-'''''''''-.              
+           .-''''''''''''''''-.            
+         .'                    '.          
+      .'     ______________     '.         
+     '     (________________)     '        
+      '.                  .'               
+        ''''''''''''''''''                 
+</span></pre>
+    <div id="watched-title">ВАС ЗАМЕТИЛИ</div>
+    <button id="btn-s1" class="btn-pnk">продолжить &gt;_</button>
+  </div>
+</section>
+
+<!-- ЭКРАН T — ФЕЙК: ПРАВИЛЬНО -> ОБМАН -->
+<section id="scrT" class="screen">
+  <div id="t-wrap">
+    <div id="t-ok">✅ КОД ПРИНЯТ! РАЗБЛОКИРОВКА УСПЕШНО...</div>
+    <pre id="t-log"></pre>
+    <div id="t-cam-wrap"><video id="t-cam" autoplay playsinline muted></video><div id="t-cam-label">● LIVE // ОБЪЕКТ ЗАФИКСИРОВАН</div></div>
+    <div id="t-fraud">⚠️ ОБНАРУЖЕН ОБМАН СИСТЕМЫ ⚠️<br>
+    <span id="t-fraud-sub">КОД БЫЛ ВВЕДЁН С ПОДМЕНОЙ ДАННЫХ. ДОСТУП ОТОЗВАН.</span></div>
+    <div id="t-wipe">СТЕРАНИЕ ДАННЫХ</div>
+  </div>
+</section>
+
+<!-- ЭКРАН 2 -->
+<section id="scr2" class="screen">
+  <div class="win" id="av-win">
+    <div class="win-title"><span>🛡️ АНТИВИРУС-2026 v12.0 (c) ДЕД МОРОЗ СОФТ</span><span>✕</span></div>
+    <div class="win-body">
+      <div id="scan-rows"></div>
+      <div id="av-result">⚠️ УГРОЗА НЕЙРОСТИ: ОЧЕНЬ ВЫСОКАЯ ⚠️<br>НУЖНА СРОЧНАЯ ПОМОЩЬ (НГ)</div>
+      <div id="av-actions"><button id="btn-save">спасать 🎄</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ЭКРАН 3 -->
+<section id="scr3" class="screen">
+  <h1 id="ny-title" class="glitch" data-txt="С НОВЫМ ГОДОМ!">С НОВЫМ ГОДОМ!</h1>
+  <div id="ny-sub">🎄 ДОСТИЖЕНИЯ РАЗБЛОКИРОВАНЫ 🎄</div>
+  <div id="ach-list"></div>
+  <div id="gift-zone">
+    <button id="btn-gift">ПОЛУЧИТЬ ПОДАРОК 🎁</button>
+  </div>
+  <div id="flee-note"></div>
+</section>
+
+<!-- ЭКРАН 4 -->
+<section id="scr4" class="screen">
+  <div id="cert">
+    <h2 class="glitch" data-txt="ГРАМОТА">ГРАМОТА</h2>
+    <div class="cert-line">НАСТОЯЩИМ СЕРТИФИЦИРУЕТСЯ, что её владелец</div>
+    <div class="cert-name">ОФИЦИАЛЬНО ЛУЧШЕЙ ДЕВУШКЕ 2026 ГОДА</div>
+    <div class="cert-line">
+      в номинациях: «прелесть бесконечная», «обнимашки №1»,<br>
+      «мемный лор» и «главный новогодний вайб».<br>
+      Сертификат действителен вечно. Подделкам радость. 💀
+    </div>
+    <div class="sign">подпись: твой люксюха ✍️❤️</div>
+    <div class="stamp">🥇<small>ОДОБРЕНО<br>2026</small></div>
+  </div>
+  <div id="cert4-actions">
+    <button id="btn-cert-fs" class="btn-pnk">📜 на весь экран</button>
+    <button id="btn-cert-dl">💾 скачать сертификат</button>
+    <button id="btn-cert-next" class="btn-pnk" style="display:none;">дальше... ❤️</button>
+  </div>
+</section>
+
+<!-- ЭКРАН 5 -->
+<section id="scr5" class="screen">
+  <canvas id="snow"></canvas>
+  <div id="final-box">
+    <div id="final-text"></div>
+    <div id="final-heart">❤️</div>
+    <div id="easter-link">[ нажми если ты тут ]</div>
+    <div id="easter-msg">
+      поздравление: ты тут 🎉<br><br>
+      ⚠️ ВНИМАНИЕ ⚠️<br>
+      Этот люксюха официально задокументирован как самый лучший.<br>
+      Обнимашки выданы в количестве +365 шт. Возврату не подлежит.<br>
+      С Новым Годом, родная. 🎄❤️💀
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= AUDIO (Web Audio API, после первого клика/касания) ================= */
+  var actx = null;
+  function ensureAudio(){
+    if(!actx){
+      try{
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(AC) actx = new AC();
+      }catch(e){ actx = null; }
+    }
+    if(actx && actx.state === "suspended"){ actx.resume().catch(function(){}); }
+  }
+  function beep(freq, dur, type, vol){
+    if(!actx) return;
+    try{
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "square";
+      o.frequency.value = freq || 800;
+      var t = actx.currentTime;
+      g.gain.setValueAtTime(vol || 0.04, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.05));
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + (dur || 0.05) + 0.02);
+    }catch(e){}
+  }
+  function typeBlip(){ beep(600 + Math.random()*700, 0.03, "square", 0.025); }
+  function chime(){
+    if(!actx) return;
+    beep(880, 0.12, "sine", 0.06);
+    setTimeout(function(){ beep(1320, 0.18, "sine", 0.06); }, 90);
+    setTimeout(function(){ beep(1760, 0.3, "sine", 0.06); }, 180);
+  }
+  function errBuzz(){
+    if(!actx) return;
+    beep(140, 0.25, "sawtooth", 0.08);
+    setTimeout(function(){ beep(100, 0.3, "sawtooth", 0.08); }, 200);
+  }
+  function hum(){
+    if(!actx) return;
+    try{
+      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(120, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 1.2);
+      g.gain.setValueAtTime(0.09, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + 1.4);
+    }catch(e){}
+  }
+  function alarm(){ beep(220,0.15,"sawtooth",0.05); setTimeout(function(){beep(180,0.2,"sawtooth",0.05);},180); }
+
+  /* ==== scary sound design ==== */
+  var scaryNodes = [];
+  function noiseBurst(dur, vol){
+    if(!actx) return;
+    try{
+      var len = Math.floor(actx.sampleRate * (dur||0.15));
+      var buf = actx.createBuffer(1, len, actx.sampleRate);
+      var d = buf.getChannelData(0);
+      for(var i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+      var src = actx.createBufferSource(), g = actx.createGain();
+      src.buffer = buf;
+      g.gain.value = vol || 0.09;
+      src.connect(g); g.connect(actx.destination);
+      src.start();
+    }catch(e){}
+  }
+  function boomImpact(){
+    if(!actx) return;
+    try{
+      var t = actx.currentTime;
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(90, t);
+      o.frequency.exponentialRampToValueAtTime(24, t + 0.9);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + 1.1);
+      noiseBurst(0.25, 0.12);
+    }catch(e){}
+  }
+  function glitchStutter(n){
+    n = n || 6;
+    for(var i=0;i<n;i++){
+      (function(k){
+        btScam(function(){
+          beep(200 + Math.random()*1800, 0.03, "sawtooth", 0.05);
+          if(k % 2 === 0) noiseBurst(0.03, 0.05);
+        }, k * 70);
+      })(i);
+    }
+  }
+  function heartbeatLoop(times, gap){
+    times = times || 8; gap = gap || 650;
+    for(var i=0;i<times;i++){
+      (function(k){
+        var t1 = setTimeout(function(){
+          beep(52, 0.12, "sine", 0.18);
+          setTimeout(function(){ beep(44, 0.1, "sine", 0.14); }, 140);
+        }, k * gap);
+        wipeTimers.push(t1);
+      })(i);
+    }
+  }
+  function droneLoop(dur){
+    if(!actx) return null;
+    try{
+      var t = actx.currentTime;
+      var o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
+      o.type = "sawtooth"; o2.type = "sawtooth";
+      o.frequency.setValueAtTime(55, t);
+      o2.frequency.setValueAtTime(56.5, t);
+      o.frequency.exponentialRampToValueAtTime(30, t + (dur||8));
+      o2.frequency.exponentialRampToValueAtTime(29, t + (dur||8));
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.07, t + 0.4);
+      g.gain.setValueAtTime(0.07, t + (dur||8) - 1.0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (dur||8));
+      o.connect(g); o2.connect(g); g.connect(actx.destination);
+      o.start(t); o2.start(t);
+      o.stop(t + (dur||8) + 0.1); o2.stop(t + (dur||8) + 0.1);
+      return true;
+    }catch(e){ return null; }
+  }
+  function sirenLoop(cycles){
+    cycles = cycles || 4;
+    for(var i=0;i<cycles;i++){
+      (function(k){
+        var t1 = setTimeout(function(){
+          beep(600, 0.25, "square", 0.04);
+          setTimeout(function(){ beep(420, 0.3, "square", 0.04); }, 260);
+        }, k * 700);
+        wipeTimers.push(t1);
+      })(i);
+    }
+  }
+  /* активация аудио: pointerdown (iOS 13+) + touchstart как страховка */
+  document.addEventListener("pointerdown", ensureAudio);
+  document.addEventListener("touchstart", ensureAudio, {passive:true});
+
+  /* ================= UTILS ================= */
+  var screens = ["scr00","scr0","scrw","scrT","scr1","scr2","scr3","scr4","scr5"];
+  function showScreen(id){
+    screens.forEach(function(s){ document.getElementById(s).classList.remove("active"); });
+    var el = document.getElementById(id);
+    el.classList.remove("active");
+    void el.offsetWidth; /* restart animation */
+    el.classList.add("active");
+  }
+  function shake(){
+    document.body.classList.remove("shake");
+    void document.body.offsetWidth;
+    document.body.classList.add("shake");
+  }
+  function flash(){
+    var f = document.getElementById("flash");
+    f.classList.add("on");
+    setTimeout(function(){ f.classList.remove("on"); }, 60);
+  }
+
+  /* ================= BOOT (SCR0) ================= */
+  /* стартуем с greeting-экрана (scr00) — он активен по умолчанию */
+
+    /* ================= NY MUSIC (Jingle Bells, opening) ================= */
+  var nyMusic = { on:false, timer:null, started:false };
+  /* Jingle Bells chorus, ноты: [freq, beats] */
+  var JB = [
+    [659,1],[659,1],[659,2], [659,1],[659,1],[659,2],
+    [659,1],[784,1],[523,1.5],[587,.5],[659,4],
+    [698,1],[698,1],[698,1],[698,1],
+    [659,.5],[659,.5],[659,1],[659,1],
+    [659,.5],[587,.5],[587,1],[659,1],[587,1],[784,2]
+  ];
+  function noteFreqToBeep(f, durSec, type, vol){
+    if(!actx) return;
+    try{
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "triangle";
+      o.frequency.value = f;
+      var t = actx.currentTime;
+      g.gain.setValueAtTime(vol || 0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + durSec + .05);
+    }catch(e){}
+  }
+  function playJBNote(idx){
+    if(!nyMusic.on || !actx) return;
+    var n = JB[idx % JB.length];
+    var beat = 0.28; /* sec per beat */
+    noteFreqToBeep(n[0], n[1]*beat*0.9, "triangle", 0.055);
+    /* простой бас */
+    noteFreqToBeep(n[0]/2, n[1]*beat*0.9, "sine", 0.03);
+    nyMusic.timer = setTimeout(function(){ playJBNote(idx+1); }, n[1]*beat*1000);
+  }
+  function startNYMusic(){
+    if(nyMusic.on) return;
+    ensureAudio();
+    if(!actx) return;
+    nyMusic.on = true;
+    playJBNote(0);
+  }
+  function stopNYMusic(){
+    nyMusic.on = false;
+    if(nyMusic.timer){ clearTimeout(nyMusic.timer); nyMusic.timer = null; }
+  }
+
+  /* snow на opening-экране */
+  var grSnowRAF = null;
+  function startGrSnow(){
+    var cv = document.getElementById("gr-snow");
+    if(!cv) return;
+    var ctx = cv.getContext("2d");
+    function size(){ cv.width = cv.clientWidth; cv.height = cv.clientHeight; }
+    size();
+    var flakes = [];
+    for(var i=0;i<70;i++){
+      flakes.push({ x:Math.random(), y:Math.random(), r:1+Math.random()*3, v:.2+Math.random()*.6, w:Math.random()*6.28 });
+    }
+    function tick(){
+      if(!document.getElementById("scr00").classList.contains("active")){ grSnowRAF = null; return; }
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      for(var i=0;i<flakes.length;i++){
+        var f = flakes[i];
+        f.y += f.v / cv.height * 60;
+        f.w += .02;
+        f.x += Math.sin(f.w)*.0008;
+        if(f.y > 1){ f.y = -0.02; f.x = Math.random(); }
+        ctx.beginPath();
+        ctx.arc(f.x*cv.width, f.y*cv.height, f.r, 0, 6.283);
+        ctx.fill();
+      }
+      grSnowRAF = requestAnimationFrame(tick);
+    }
+    if(!grSnowRAF) tick();
+    window.addEventListener("resize", size, {once:false});
+  }
+
+  /* запустить музыку при первом касании страницы (требование iOS: звук только после жеста).
+     Ставим на любой тап по стартовому экрану */
+  document.getElementById("scr00").addEventListener("pointerdown", function once(){
+    document.getElementById("scr00").removeEventListener("pointerdown", once);
+    startNYMusic();
+  });
+  document.getElementById("scr00").addEventListener("touchstart", function once2(){
+    document.getElementById("scr00").removeEventListener("touchstart", once2);
+    startNYMusic();
+  }, {passive:true});
+  startGrSnow();
+
+  /* ================= TT FLOW ================= */
+  var bootTimers = [];
+  function clearBootTimers(){ bootTimers.forEach(clearTimeout); bootTimers = []; }
+  function bt(fn, ms){ bootTimers.push(setTimeout(fn, ms)); }
+
+  var bootErrs = [];
+  (function(){
+    for(var q=0;q<8;q++){
+      var h = "";
+      for(var k=0;k<8;k++) h += "0123456789ABCDEF"[Math.floor(Math.random()*16)];
+      bootErrs.push("Boot error: 0x" + h);
+    }
+  })();
+
+  var bootlog = document.getElementById("bootlog");
+  function typeBootLog(cb){
+    bootlog.classList.remove("red");
+    bootlog.textContent = "";
+    var lines = ["Booting iOS . . ."];
+    bootErrs.forEach(function(e){ lines.push(e); });
+    lines.push("Memory section at address 0x0424* is locked!");
+    lines.push("Service UXCryptor started.");
+    lines.push("");
+    lines.push("* iOS blocked!");
+    var li = 0, ci = 0;
+    function step(){
+      if(li >= lines.length){ cb && cb(); return; }
+      if(ci < lines[li].length){
+        bootlog.textContent += lines[li][ci];
+        ci++;
+        bt(step, 8 + Math.random()*20);
+      } else {
+        bootlog.textContent += "\n";
+        li++; ci = 0;
+        if(li === 9) bootlog.classList.add("red");
+        bt(step, 50 + Math.random()*110);
+      }
+    }
+    step();
+  }
+
+  function eyeBlinkLoop(){
+    var open = document.querySelector("#eye-art .eye-open");
+    var blink = document.querySelector("#eye-art .eye-blink");
+    if(!open) return;
+    function once(){
+      open.style.display = "none";
+      blink.style.display = "inline";
+      bt(function(){
+        open.style.display = "inline";
+        blink.style.display = "none";
+        bt(once, 2200 + Math.random()*3500);
+      }, 140);
+    }
+    once();
+  }
+
+  function goWinlockFromEye(){
+    clearBootTimers();
+    document.getElementById("eye-stage").style.display = "none";
+    document.getElementById("bootlog").textContent = "";
+    flash(); alarm();
+    showScreen("scrw");
+    if(!("ontouchstart" in window)){
+      try{ document.getElementById("wl-input").focus(); }catch(e){}
+    }
+  }
+
+  function startEyeScene(){
+    clearBootTimers();
+    /* глаз появляется СРАЗУ после тапа */
+    var es = document.getElementById("eye-stage");
+    es.style.display = "flex";
+    eyeBlinkLoop();
+    alarm(); hum(); shake();
+    noiseBurst(0.3, 0.1);
+    glitchStutter(5);
+    /* bootlog печатается параллельно слева (как в тт) */
+    bt(function(){
+      typeBootLog(function(){
+        /* после окончания лога — пауза и переход в винлокер */
+        bt(goWinlockFromEye, 2500);
+      });
+    }, 100);
+  }
+
+  /* кнопка на greeting-экране запускает eye-сцену */
+  function fireGift(){ if(fireGift.done) return; fireGift.done = true; ensureAudio(); stopNYMusic(); showScreen("scr1"); startEyeScene(); }
+  var _gb = document.getElementById("btn-gr");
+  _gb.addEventListener("touchend", function(e){ e.preventDefault(); fireGift(); }, {passive:false});
+  _gb.addEventListener("click", fireGift);
+  /* fallback: tap anywhere on scr00 after 1.5s */
+  setTimeout(function(){ document.getElementById("scr00").addEventListener("click", fireGift, {once:true}); }, 1500);
+
+/* ================= WINLOCKER ================= */
+  var VALID_CODE = "14071907\u0410\u043c\u0430\u043c_1".toLowerCase();
+  var wlInput = document.getElementById("wl-input");
+  var wlError = document.getElementById("wl-error");
+  var wlOk = document.getElementById("wl-ok");
+  var errTimer = null;
+
+  /* random PC name */
+  (function(){
+    var hex = "0123456789ABCDEF", name = "";
+    for(var i=0;i<8;i++) name += hex[Math.floor(Math.random()*hex.length)];
+    document.getElementById("wl-pcname").textContent = "Current PC: DESKTOP-" + name;
+  })();
+
+  /* на мобильном: при фокусе поле не должно уезжать под системную клавиатуру */
+  wlInput.addEventListener("focus", function(){
+    setTimeout(function(){
+      try{ wlInput.scrollIntoView({block:"center", behavior:"smooth"}); }
+      catch(e){ try{ wlInput.scrollIntoView(false); }catch(e2){} }
+    }, 300);
+  });
+
+  function wlWrongCode(){
+    errBuzz(); shake();
+    noiseBurst(0.12, 0.08);
+    wlError.style.display = "block";
+    wlInput.value = "";
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function(){ wlError.style.display = "none"; }, 2600);
+    var al = document.getElementById("wl-alert");
+    if(al){ al.style.display = "block"; clearTimeout(errTimer);
+      errTimer = setTimeout(function(){ al.style.display = "none"; }, 3000);
+    }
+  }
+  (function(){
+    var ab = document.getElementById("wl-alert-btn");
+    if(ab) ab.addEventListener("click", function(){
+      var al = document.getElementById("wl-alert");
+      if(al) al.style.display = "none";
+    });
+  })();
+
+  function camRequest(){
+    try{
+      if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function(stream){
+          var v = document.getElementById("t-cam");
+          if(v){ v.srcObject = stream; }
+          var wrap = document.getElementById("t-cam-wrap");
+          if(wrap){ wrap.classList.add("on"); }
+          boomImpact();
+          chime();
+        }).catch(function(){
+          /* отказ — глитчи и страшно */
+          errBuzz(); glitchStutter(4);
+        });
+      }
+    }catch(e){}
+  }
+  var scamTimers = [];
+  var wipeTimers = [];
+  function btScam(fn, ms){ scamTimers.push(setTimeout(fn, ms)); }
+  function startScam(){
+    scamTimers.forEach(clearTimeout); scamTimers = [];
+    wipeTimers.forEach(clearTimeout); wipeTimers = [];
+    var ok = document.getElementById("t-ok");
+    var log = document.getElementById("t-log");
+    var fraud = document.getElementById("t-fraud");
+    ok.style.display = "block"; ok.textContent = "\u2705 \u041a\u041e\u0414 \u041f\u0420\u0418\u041d\u042f\u0422! \u0420\u0410\u0417\u0411\u041b\u041e\u041a\u0418\u0420\u041e\u0412\u041a\u0410 \u0423\u0421\u041f\u0415\u0428\u041d\u041e...";
+    fraud.style.display = "none"; log.textContent = "";
+    var lines = [
+      "connection established ... OK",
+      "verifying key ... OK",
+      "decrypting sector 0x0424 ... OK",
+      "restoring files ... 47%",
+      "restoring files ... 82%",
+      "restoring files ... 99%",
+      "!! ANOMALY: checksum mismatch",
+      "!! key does not match system signature",
+      "!! data integrity check FAILED",
+      "!! fraud detected"
+    ];
+    var li = 0, ci = 0, buf = "";
+    function step(){
+      if(li >= lines.length){
+        ok.textContent = "\u274c \u041e\u0411\u041c\u0410\u041d!";
+        ok.style.borderColor = "#ff0000"; ok.style.color = "#ff4444"; ok.style.background = "rgba(60,0,0,.85)";
+        errBuzz(); alarm(); shake();
+        fraud.style.display = "block";
+        btScam(function(){ goScamEnd(); }, 2800);
+        return;
+      }
+      if(ci < lines[li].length){
+        buf += lines[li][ci]; ci++;
+        log.textContent = buf;
+        btScam(step, 10 + Math.random()*30);
+      } else {
+        buf += "\n"; li++; ci = 0;
+        log.textContent = buf;
+        log.scrollTop = log.scrollHeight;
+        btScam(step, li >= 6 ? 200 + Math.random()*300 : 60 + Math.random()*120);
+      }
+    }
+    step();
+  }
+  function goScamEnd(){
+    boomImpact();
+    camRequest();
+    glitchStutter(10);
+    heartbeatLoop(12, 620);
+    droneLoop(14);
+    var t = document.getElementById("t-wrap");
+    t.style.animation = "glitchshift .12s steps(2) 6";
+    alarm();
+    var wipe = document.getElementById("t-wipe");
+    wipe.innerHTML = '<div class="wipe-big">СТЕРАНИЕ ДАННЫХ</div><div class="wipe-pct"></div>';
+    wipe.style.display = "flex";
+    errBuzz();
+    var pct = wipe.querySelector(".wipe-pct");
+    var p = 0;
+    var iv = setInterval(function(){
+      p += 1 + Math.random()*4;
+      if(p >= 100){
+        p = 100;
+        clearInterval(iv);
+        pct.textContent = "100%  // 0x00000000";
+        beep(110, 0.6, "sawtooth", 0.06);
+        return;
+      }
+      pct.textContent = Math.floor(p) + "%";
+      if(Math.random() < 0.5) beep(300 + Math.random()*900, 0.015, "square", 0.015);
+    }, 220);
+    wipeTimers.push(setTimeout(function(){ clearInterval(iv); wipe.style.display="none"; wipe.innerHTML=""; }, 15000));
+  }
+
+  function wlCorrectCode(){
+    ensureAudio(); chime();
+    wlError.style.display = "none";
+    wlOk.style.display = "block";
+    var p = 0;
+    var fill = document.getElementById("wl-okfill");
+    var pct = document.getElementById("wl-okpct");
+    var iv = setInterval(function(){
+      p += 4 + Math.random()*7;
+      if(p >= 100){
+        p = 100;
+        clearInterval(iv);
+        fill.style.width = "100%";
+        pct.textContent = " 100%";
+        setTimeout(function(){
+          wlOk.style.display = "none";
+          flash();
+          showScreen("scrT");
+          startScam();
+        }, 500);
+        return;
+      }
+      fill.style.width = p + "%";
+      pct.textContent = " " + Math.floor(p) + "%";
+      if(Math.random() < 0.4) beep(500 + p*6, 0.02, "square", 0.02);
+    }, 90);
+  }
+
+  function wlCheck(){
+    ensureAudio();
+    var v = (wlInput.value || "").trim().toLowerCase();
+    if(v === VALID_CODE){
+      wlCorrectCode();
+    } else {
+      wlWrongCode();
+    }
+  }
+  wlInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); wlCheck(); }
+  });
+  document.getElementById("wl-enter").addEventListener("click", wlCheck);
+  /* touchstart с preventDefault — мгновенная реакция на тап без 300ms задержки и без двойного вызова */
+  document.getElementById("wl-enter").addEventListener("touchstart", function(e){
+    e.preventDefault(); wlCheck();
+  });
+
+
+  document.getElementById("btn-s1").addEventListener("click", function(){
+    ensureAudio(); beep(500,0.08); showScreen("scr2");
+    setTimeout(startScan, 600);
+  });
+
+  /* ================= SCREEN 2 antivirus ================= */
+  var scans = [
+    {label:"Проверка мимики", status:"ОК", target:100, danger:false},
+    {label:"Уровень прелести", status:"ПЕРЕГРУЗКА", target:100, danger:true},
+    {label:"Поиск дедов Морозов", status:"ОБНАРУЖЕНО 1 (ГЛАВНЫЙ)", target:100, danger:false},
+    {label:"Проверка обнимашек", status:"КРИТИЧЕСКАЯ НЕДОСТАТОЧНОСТЬ", target:100, danger:true}
+  ];
+  var rowsBox = document.getElementById("scan-rows");
+
+  function startScan(){
+    rowsBox.innerHTML = "";
+    document.getElementById("av-result").style.display = "none";
+    document.getElementById("av-actions").style.display = "none";
+    scans.forEach(function(s, i){
+      var row = document.createElement("div");
+      row.className = "scan-row";
+      row.innerHTML =
+        '<div class="scan-label"><span>' + s.label + '...</span>' +
+        '<span class="scan-status" id="st'+i+'" style="color:'+(s.danger?'#a00020':'#006000')+'">...</span></div>' +
+        '<div class="pbar"><div class="pfill" id="pf'+i+'"></div></div>';
+      rowsBox.appendChild(row);
+    });
+    scans.forEach(function(s, i){ runScan(i); });
+  }
+
+  function runScan(i){
+    var s = scans[i];
+    var fill = document.getElementById("pf" + i);
+    var st = document.getElementById("st" + i);
+    var p = 0;
+    var iv = setInterval(function(){
+      p += 3 + Math.random()*9;
+      if(p >= 100){
+        p = 100;
+        clearInterval(iv);
+        st.textContent = s.status;
+        beep(s.danger ? 200 : 900, 0.08, s.danger ? "sawtooth" : "square", 0.05);
+        if(i === scans.length - 1){ setTimeout(showThreat, 500); }
+        else { setTimeout(function(){ runScan(i+1); }, 300); }
+      }
+      fill.style.width = p + "%";
+      if(Math.random() < 0.3) beep(400 + p*4, 0.02, "square", 0.015);
+    }, 120);
+  }
+
+  function showThreat(){
+    alarm(); shake();
+    var r = document.getElementById("av-result");
+    r.style.display = "block";
+    document.getElementById("av-actions").style.display = "block";
+  }
+  document.getElementById("btn-save").addEventListener("click", function(){
+    ensureAudio(); chime(); showScreen("scr3");
+    setTimeout(startAchievements, 500);
+  });
+
+  /* ================= SCREEN 3 achievements ================= */
+  var achs = [
+    "Уровень 2025 пройден",
+    "+365 дней обниманий получено",
+    "Легенда нового года",
+    "Мемный лор пополнен"
+  ];
+  var achList = document.getElementById("ach-list");
+  var giftBtn = document.getElementById("btn-gift");
+  var fleeNote = document.getElementById("flee-note");
+  var fleeCount = 0;
+  var fleeMessages = ["кнопка устала бегать 💀","она убегает от чувств 👀","почти поймала... НЕТ 🏃‍♀️"];
+
+  function startAchievements(){
+    achList.innerHTML = "";
+    fleeCount = 0;
+    giftBtn.classList.remove("flee");
+    giftBtn.style.position = "";
+    fleeNote.textContent = "";
+    achs.forEach(function(txt, i){
+      btScam(function(){
+        chime();
+        var a = document.createElement("div");
+        a.className = "ach";
+        a.innerHTML = '<span class="trophy">🏆</span><span class="atxt"><b>ДОСТИЖЕНИЕ ПОЛУЧЕНО</b>' + txt + '</span>';
+        achList.appendChild(a);
+      }, 500 + i*900);
+    });
+  }
+
+  function fleeButton(){
+    fleeCount++;
+    if(fleeCount >= 2){
+      giftBtn.classList.remove("flee");
+      giftBtn.style.position = "";
+      claimGift();
+      return;
+    }
+    ensureAudio();
+    beep(150 + fleeCount*100, 0.1, "sawtooth", 0.05);
+    fleeNote.textContent = fleeMessages[Math.min(fleeCount-1, fleeMessages.length-1)];
+    giftBtn.classList.add("flee");
+    var x = 10 + Math.random() * (window.innerWidth - 220);
+    var y = 80 + Math.random() * (window.innerHeight - 160);
+    giftBtn.style.left = x + "px";
+    giftBtn.style.top = y + "px";
+  }
+  giftBtn.addEventListener("click", fleeButton);
+
+  function claimGift(){
+    chime(); setTimeout(chime, 200); flash(); shake();
+    fleeNote.textContent = "";
+    showScreen("scr4");
+  }
+
+  /* ================= SCREEN 4 certificate ================= */
+  var certTxt =
+    "════════════════════════════════════\n" +
+    "        ОФИЦИАЛЬНЫЙ СЕРТИФИКАТ\n" +
+    "════════════════════════════════════\n\n" +
+    "НАСТОЯЩИМ СЕРТИФИЦИРУЕТСЯ, что её владелец\n" +
+    "ОФИЦИАЛЬНО ЛУЧШЕЙ ДЕВУШКЕ 2026 ГОДА\n\n" +
+    "Номинации:\n" +
+    "  • прелесть бесконечная\n" +
+    "  • обнимашки №1\n" +
+    "  • мемный лор\n" +
+    "  • главный новогодний вайб\n\n" +
+    "Сертификат действителен вечно. Подделкам радость.\n" +
+    "подпись: твой люксюха ✍️❤️ 🥇\n";
+
+  document.getElementById("btn-cert-fs").addEventListener("click", function(){
+    ensureAudio(); chime(); shake();
+    document.body.classList.add("cert-fs");
+    document.getElementById("btn-cert-fs").style.display = "none";
+    document.getElementById("btn-cert-next").style.display = "inline-block";
+  });
+  document.getElementById("btn-cert-dl").addEventListener("click", function(){
+    ensureAudio(); beep(700,0.1);
+    try{
+      var blob = new Blob([certTxt], {type:"text/plain;charset=utf-8"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "сертификат-лучшей-девушки-2026.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    }catch(e){
+      alert("Скачивание не сработало, но ты всё равно лучшая 😌");
+    }
+  });
+  document.getElementById("btn-cert-next").addEventListener("click", function(){
+    ensureAudio();
+    document.body.classList.remove("cert-fs");
+    document.getElementById("btn-cert-fs").style.display = "inline-block";
+    showScreen("scr5");
+    setTimeout(startFinale, 900);
+  });
+
+  /* ================= SCREEN 5 finale ================= */
+  var finalMsg = "А если серьёзно —\nс Новым Годом, родная. ❤️\n\nСпасибо что ты есть.\nПусть 2026 будет нашим. 🎄";
+  var finalTextEl = document.getElementById("final-text");
+  var finaleStarted = false;
+
+  /* snow canvas */
+  var snowCanvas = document.getElementById("snow");
+  var snowStarted = false;
+  function startSnow(){
+    if(snowStarted) return; snowStarted = true;
+    var ctx = snowCanvas.getContext("2d");
+    if(!ctx) return;
+    var flakes = [];
+    function resize(){ snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }
+    resize();
+    window.addEventListener("resize", resize);
+    var N = Math.min(160, Math.floor(window.innerWidth/8));
+    for(var i=0;i<N;i++){
+      flakes.push({
+        x: Math.random()*window.innerWidth,
+        y: Math.random()*window.innerHeight,
+        r: 1 + Math.random()*3,
+        s: 0.4 + Math.random()*1.2,
+        w: Math.random()*Math.PI*2
+      });
+    }
+    (function loop(){
+      ctx.clearRect(0,0,snowCanvas.width,snowCanvas.height);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      for(var i=0;i<flakes.length;i++){
+        var f = flakes[i];
+        f.y += f.s;
+        f.w += 0.01;
+        f.x += Math.sin(f.w)*0.5;
+        if(f.y > snowCanvas.height + 5){ f.y = -5; f.x = Math.random()*snowCanvas.width; }
+        ctx.globalAlpha = 0.4 + f.r/4;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  function startFinale(){
+    if(finaleStarted) return; finaleStarted = true;
+    startSnow();
+    finalTextEl.textContent = "";
+    var i = 0;
+    function typeFinal(){
+      if(i < finalMsg.length){
+        finalTextEl.textContent += finalMsg[i];
+        if(finalMsg[i] !== " " && i % 2 === 0) beep(500 + Math.random()*300, 0.015, "sine", 0.012);
+        i++;
+        setTimeout(typeFinal, finalMsg[i-1] === "\n" ? 400 : 55 + Math.random()*70);
+      } else {
+        bt(function(){
+          document.getElementById("final-heart").style.display = "block";
+          document.getElementById("easter-link").style.display = "inline-block";
+        }, 600);
+      }
+    }
+    setTimeout(typeFinal, 800);
+  }
+
+  document.getElementById("easter-link").addEventListener("click", function(){
+    ensureAudio(); chime();
+    document.getElementById("easter-msg").style.display = "block";
+    this.style.display = "none";
+    shake();
+  });
+
+  /* prevent runaway button getting stuck off-screen on resize */
+  window.addEventListener("resize", function(){
+    if(giftBtn.classList.contains("flee")){
+      giftBtn.style.left = "50%";
+      giftBtn.style.top = "50%";
+      giftBtn.style.transform = "translate(-50%,-50%)";
+    }
+  });
+})();
+</script>
+</body>
+</html>
