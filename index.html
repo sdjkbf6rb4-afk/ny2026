@@ -1200,6 +1200,11 @@
     if(input) input.classList.remove("glitch-in");
     boomImpact(); glitchStutter(12); errBuzz(); alarm(); shake();
     noiseBurst(0.5, 0.12);
+    /* timer finished -> go straight to DATA WIPE */
+    setTimeout(function(){
+      showScreen("scrT");
+      startScam();
+    }, 900);
   }
   function wlStopTimer(){
     clearTimeout(wlTimerState); wlTimerState = null;
