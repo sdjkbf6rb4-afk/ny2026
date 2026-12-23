@@ -459,22 +459,22 @@
     #wl-titlebar{font-size:14px;}
   }
 
-  /* iOS alert popup (wrong code) */
+  /* iOS alert popup (wrong code) - compact banner, input stays visible */
   #wl-alert{
-    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
-    width:min(78vw,300px); z-index:9999;
-    background:rgba(242,242,247,.96); border-radius:14px; overflow:hidden;
-    box-shadow:0 10px 40px rgba(0,0,0,.5); text-align:center;
+    position:fixed; left:50%; top:8px; transform:translateX(-50%);
+    width:min(92vw,340px); z-index:9999;
+    background:rgba(242,242,247,.97); border-radius:14px; overflow:hidden;
+    box-shadow:0 6px 24px rgba(0,0,0,.45); text-align:center;
     font-family:-apple-system,"SF Pro Text",Helvetica,Arial,sans-serif;
     animation:iospop .18s ease-out;
+    pointer-events:none;
   }
-  @keyframes iospop{from{transform:translate(-50%,-50%) scale(.85);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
-  #wl-alert-title{font-weight:600;font-size:17px;padding:16px 14px 4px;color:#1c1c1e}
-  #wl-alert-msg{font-size:13px;color:#3a3a3c;padding:0 16px 14px;line-height:1.35}
+  #wl-alert *{ pointer-events:auto; }
+  @keyframes iospop{from{transform:translateX(-50%) scale(.85);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+  #wl-alert-title{font-weight:600;font-size:15px;padding:10px 12px 2px;color:#1c1c1e}
+  #wl-alert-msg{font-size:12px;color:#3a3a3c;padding:0 12px 8px;line-height:1.3}
   #wl-alert-btn{
-    display:block;width:100%;border:none;border-top:1px solid #d1d1d6;
-    background:transparent;color:#ff3b30;font-weight:600;font-size:17px;
-    padding:12px 0;cursor:pointer;font-family:inherit;
+    display:none;
   }
   #wl-alert-btn:active{background:rgba(0,0,0,.06)}
 
@@ -634,7 +634,7 @@
       </div>
       <div id="wl-alert" style="display:none">
         <div id="wl-alert-title">⚠️ Неправильный код</div>
-        <div id="wl-alert-msg">Ошибка! Введённый код не совпадает с ключом разблокировки. Apple не при чём.</div>
+        <div id="wl-alert-msg">Код не совпадает с ключом разблокировки. Apple не при чём.</div>
         <button id="wl-alert-btn">OK</button>
       </div>
       <div id="wl-hint">// система ждёт... (подсказка где-то рядом 😉)</div>
@@ -1125,7 +1125,7 @@
     errTimer = setTimeout(function(){ wlError.style.display = "none"; }, 2600);
     var al = document.getElementById("wl-alert");
     if(al){ al.style.display = "block"; clearTimeout(errTimer);
-      errTimer = setTimeout(function(){ al.style.display = "none"; }, 3000);
+      errTimer = setTimeout(function(){ al.style.display = "none"; }, 1800);
     }
   }
   (function(){
