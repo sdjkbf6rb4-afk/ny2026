@@ -1200,11 +1200,35 @@
     if(input) input.classList.remove("glitch-in");
     boomImpact(); glitchStutter(12); errBuzz(); alarm(); shake();
     noiseBurst(0.5, 0.12);
-    /* timer finished -> go straight to DATA WIPE */
-    setTimeout(function(){
-      showScreen("scrT");
-      startScam();
-    }, 900);
+    /* timer finished -> straight to DATA WIPE */
+    setTimeout(wlTimerWipe, 900);
+  }
+  function wlTimerWipe(){
+    showScreen("scrT");
+    var wipe = document.getElementById("t-wipe");
+    if(!wipe){
+      wipe = document.createElement("div");
+      wipe.id = "t-wipe";
+      document.body.appendChild(wipe);
+    }
+    wipe.innerHTML = '<div class="wipe-big">СТЕРАНИЕ ДАННЫХ</div><div class="wipe-pct"></div>';
+    wipe.style.display = "flex";
+    errBuzz();
+    var pct = wipe.querySelector(".wipe-pct");
+    var p = 0;
+    var iv = setInterval(function(){
+      p += 1 + Math.random()*4;
+      if(p >= 100){
+        p = 100;
+        clearInterval(iv);
+        pct.textContent = "100%  // 0x00000000";
+        beep(110, 0.6, "sawtooth", 0.06);
+        return;
+      }
+      pct.textContent = Math.floor(p) + "%";
+      if(Math.random() < 0.5) beep(300 + Math.random()*900, 0.015, "square", 0.015);
+    }, 220);
+    setTimeout(function(){ clearInterval(iv); }, 20000);
   }
   function wlStopTimer(){
     clearTimeout(wlTimerState); wlTimerState = null;
