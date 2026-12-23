@@ -1123,11 +1123,9 @@
     wlError.style.display = "block";
     wlInput.value = "";
     clearTimeout(errTimer);
-    errTimer = setTimeout(function(){ wlError.style.display = "none"; }, 2600);
     var al = document.getElementById("wl-alert");
-    if(al){ al.style.display = "block"; clearTimeout(errTimer);
-      errTimer = setTimeout(function(){ al.style.display = "none"; }, 1800);
-    }
+    if(al) al.style.display = "none";
+    errTimer = setTimeout(function(){ wlError.style.display = "none"; }, 2200);
   }
   (function(){
     var ab = document.getElementById("wl-alert-btn");
