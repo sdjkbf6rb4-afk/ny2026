@@ -488,7 +488,8 @@
     height:34vh; overflow:hidden; margin:0 0 14px; white-space:pre-wrap; line-height:1.45; }
   #t-fraud{ display:none; border:3px solid #ff0000; color:#ff4444; background:rgba(60,0,0,.85);
     padding:14px 12px; font-weight:bold; font-size:14px; line-height:1.5;
-    animation:fraudflash .35s steps(2) infinite; }
+    animation:fraudflash .35s steps(2) infinite; transition:opacity .5s; opacity:1; }
+  #t-fraud.fadeout{ opacity:0; }
   #t-fraud-sub{ font-size:12px; color:#ff8888; font-weight:normal; }
   @keyframes fraudflash{ 0%{background:rgba(60,0,0,.85)} 50%{background:rgba(120,0,0,.95)} 100%{background:rgba(60,0,0,.85)} }
   #t-cam-wrap{ display:none; position:relative; width:min(80vw,340px); margin-top:10px; border:3px solid #ff0000; }
@@ -1182,8 +1183,11 @@
         ok.textContent = "\u274c \u041e\u0411\u041c\u0410\u041d!";
         ok.style.borderColor = "#ff0000"; ok.style.color = "#ff4444"; ok.style.background = "rgba(60,0,0,.85)";
         errBuzz(); alarm(); shake();
-        fraud.style.display = "block";
+        fraud.style.display = "block"; fraud.classList.remove("fadeout");
         btScam(function(){ goScamEnd(); }, 2800);
+        /* fraud message не висит вечно: плавно гаснет через 5.5с */
+        btScam(function(){ fraud.classList.add("fadeout"); }, 5500);
+        btScam(function(){ fraud.style.display = "none"; }, 6200);
         return;
       }
       if(ci < lines[li].length){
