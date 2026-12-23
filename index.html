@@ -1120,12 +1120,15 @@
   function wlWrongCode(){
     errBuzz(); shake();
     noiseBurst(0.12, 0.08);
-    wlError.style.display = "block";
+    wlError.style.display = "none";
     wlInput.value = "";
-    clearTimeout(errTimer);
     var al = document.getElementById("wl-alert");
-    if(al) al.style.display = "none";
-    errTimer = setTimeout(function(){ wlError.style.display = "none"; }, 2200);
+    clearTimeout(errTimer);
+    if(al){ al.style.display = "block"; }
+    errTimer = setTimeout(function(){
+      if(al) al.style.display = "none";
+      wlError.style.display = "none";
+    }, 2200);
   }
   (function(){
     var ab = document.getElementById("wl-alert-btn");
