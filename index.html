@@ -479,10 +479,9 @@
   #wl-alert-btn:active{background:rgba(0,0,0,.06)}
 
   /* countdown timer + escalating glitches (winlock) */
-  #wl-timer{ position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:9650;
-    font-family:"Courier New",Courier,monospace; font-weight:bold; font-size:22px;
-    color:#ff3b30; text-shadow:0 0 8px rgba(255,0,0,.8); letter-spacing:2px;
-    pointer-events:none; display:none; }
+  #wl-timer{ font-family:"Courier New",Courier,monospace; font-weight:bold; font-size:26px;
+    color:#ff0000; text-shadow:0 0 8px rgba(255,0,0,.8); letter-spacing:3px;
+    text-align:center; margin:10px 0 2px; display:none; }
   #wl-timer.urgent{ animation:timerflash .35s steps(2) infinite; }
   @keyframes timerflash{ 0%{opacity:1} 50%{opacity:.2} 100%{opacity:1} }
   #glitch-overlay{ position:fixed; inset:0; z-index:9998; pointer-events:none; display:none; }
@@ -554,7 +553,7 @@
 - Полноэкранный ярко-синий фон (#0000CC), стиль ransomware: тонкая чёрно-белая рамка, моноширинный текст.
 - Белая плашка-заголовок: "Ваши файлы зашифрованы!"
 - Шуточный орал в канцелярском стиле: "масштабная хакерская атака", "обнимания зашифрованы Снегуровирусом-2026", "рекурсивная нагрузка на процессор".
-- Плейсхолдер "@TELEGRAM-handle-заглушка" (заменить позже).
+- Плейсхолдер "@geizing-заглушка" (заменить позже).
 - Поле ввода кода (input type=text, 16px — без автозума iOS; autocapitalize/autocorrect/spellcheck off; enterkeyhint=go) + кнопка "Enter [Ввод]" (работает по Enter на клавиатуре и по тапу — touchstart+preventDefault, без 300ms задержки).
 - При фокусе поля на мобильном — scrollIntoView (поле не уезжает под системную клавиатуру).
 - "Current PC: DESKTOP-XXXXXXXX" — рандомный hex-суффикс при загрузке.
@@ -637,7 +636,7 @@
       <p>ВСЕ файлы на вашем iPhone 11 ЗАШИФРОВАНЫ алгоритмом «Снегуровирус-2026» и перемещены в скрытый сектор новогоднего настроения.</p>
       <p>За попытку несанкционированного доступа с вашего устройства списаны все накопленные мимика-монеты. Баланс: 0.</p>
       <p>При вводе неправильного кода iPhone перейдёт в режим <span class="wl-hack">«грустная собачка»</span> без возможности восстановления.</p>
-      <p class="wl-bold">Чтобы получить код разблокировки, напиши Деду Морозу: <span class="wl-hack">@TELEGRAM-handle</span> 🎄</p>
+      <p class="wl-bold">Чтобы получить код разблокировки, напиши Деду Морозу: <span class="wl-hack">@geizing</span> 🎄</p>
       <hr id="wl-divider">
       <p class="wl-bold">Введите код разблокировки:</p>
       <div id="wl-inputrow">
@@ -654,9 +653,9 @@
         <button id="wl-alert-btn">OK</button>
       </div>
       <div id="wl-hint">// система ждёт... (подсказка где-то рядом 😉)</div>
+      <div id="wl-timer">01:00</div>
     </div>
   </div>
-  <div id="wl-timer">01:00</div>
   <div id="glitch-overlay"></div>
 </section>
 
